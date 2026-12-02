@@ -51,21 +51,22 @@ class RedirectOrderCreateTestCase(unittest.TestCase):
     def setUp(self):
         """Read the test settings from .env. Keys stay on your machine, never in this repo."""
         if load_dotenv:
-            load_dotenv()
+            # the test settings live in tests/.env, not in the project root
+            load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), '.env'))
         self.appid = os.environ.get("appid")
         self.privatekey = os.environ.get("privatekey")  # path of your private key file
         # optional: path of the Ksher public key file (please contact Ksher to get it).
         # Without it the tests still run, the response sign is just not checked.
         self.pubkey = os.environ.get("pubkey") or ""
         if not self.appid or not self.privatekey:
-            self.skipTest("set appid and privatekey in .env (see .env.example)")
+            self.skipTest("set appid and privatekey in tests/.env (see tests/.env.example)")
         for path in (self.privatekey, self.pubkey):
             if path and not os.path.isfile(path):
                 self.skipTest("key file not found: {}".format(path))
         # optional: your ngrok https url (forwarding to NGROK_PORT), so the pay page can redirect back to the test
         self.ngrok_url = (os.environ.get("NGROK_URL") or "").rstrip('/')
         self.ngrok_port = int(os.environ.get("NGROK_PORT") or 8000)
-        self.base_url = self.ngrok_url or "127.0.0.1"
+        self.base_url = self.ngrok_url or "http://127.0.0.1:{}".format(self.ngrok_port)
 
     def tearDown(self):
         """Executed after each test"""

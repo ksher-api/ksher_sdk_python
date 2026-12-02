@@ -42,8 +42,8 @@ setup(
     author_email = AUTHOR_EMAIL,
     url = URL,
     license = LICENSE,
-    packages = find_packages(),
-    install_requires=['requests >= 2.25.1'],
+    packages = find_packages(exclude=["tests", "tests.*"]),
+    install_requires=['requests >= 2.25.1', 'rsa'],
     include_package_data=True,
     zip_safe=True,
 )
