@@ -22,11 +22,13 @@ class RedirectOrderCreateTestCase(unittest.TestCase):
             load_dotenv()
         self.appid = os.environ.get("appid")
         self.privatekey = os.environ.get("privatekey")  # path of your private key file
-        self.pubkey = os.environ.get("pubkey")  # path of the Ksher public key file (please contact Ksher to get it)
-        if not self.appid or not self.privatekey or not self.pubkey:
-            self.skipTest("set appid, privatekey and pubkey in .env (see .env.example)")
+        # optional: path of the Ksher public key file (please contact Ksher to get it).
+        # Without it the tests still run, the response sign is just not checked.
+        self.pubkey = os.environ.get("pubkey") or ""
+        if not self.appid or not self.privatekey:
+            self.skipTest("set appid and privatekey in .env (see .env.example)")
         for path in (self.privatekey, self.pubkey):
-            if not os.path.isfile(path):
+            if path and not os.path.isfile(path):
                 self.skipTest("key file not found: {}".format(path))
 
     def tearDown(self):

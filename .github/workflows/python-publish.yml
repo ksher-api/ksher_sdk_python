@@ -11,13 +11,38 @@ name: Upload Python Package
 on:
   release:
     types: [published]
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
 
 permissions:
   contents: read
 
 jobs:
+  # Runs tests/ without real keys: the offline test makes its own temporary keys,
+  # the real-order test is skipped because no .env is set here.
+  test:
+
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v3
+    - name: Set up Python
+      uses: actions/setup-python@v3
+      with:
+        python-version: '3.x'
+    - name: Install dependencies
+      run: |
+        python3 -m pip install --upgrade pip
+        pip3 install -r requirements-test.txt
+    - name: Run tests
+      run: python3 -m unittest discover -s tests -v -b
+
   deploy:
 
+    needs: test
+    if: github.event_name == 'release'
     runs-on: ubuntu-latest
 
     steps:
