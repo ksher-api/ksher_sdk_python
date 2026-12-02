@@ -1,0 +1,3 @@
+-r ksher/requirements.txt
+rsa
+python-dotenv
