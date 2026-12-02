@@ -84,6 +84,59 @@ class GatewayPayOfflineTestCase(unittest.TestCase):
             result = payment_handle.gateway_pay({"mch_order_no": "OfflineTest002", "total_fee": "100", "fee_type": "THB"})
         self.assertEqual(result, 'Bad Gateway')
 
+    def check_sign(self, sent):
+        sent = dict(sent)
+        sign = sent.pop('sign')
+        predata = "".join(sorted("%s=%s" % (k, v) for k, v in sent.items())).encode('utf8')
+        self.assertEqual(rsa.verify(predata, binascii.unhexlify(sign), self.pub), 'MD5')
+
+    def test_gateway_order_query_pending(self):
+        payment_handle = KsherPay('mch12345', self.privatekey, self.pubkey)
+        body = {
+            "code": 0,
+            "msg": "SUCCESS",
+            "sign": "",
+            "data": {"mch_order_no": "OfflineTest003", "result": "NOTSURE", "total_fee": 100}
+        }
+        with mock.patch('ksher.ksher_pay_sdk.requests.get', return_value=self.fake_response(body)) as get:
+            resp = payment_handle.gateway_order_query({"mch_order_no": "OfflineTest003"})
+
+        self.assertEqual(resp['code'], 0)
+        self.assertNotEqual(resp['data']['result'], 'SUCCESS')
+
+        url, sent = get.call_args[0][0], get.call_args[1]['params']
+        self.assertEqual(url, 'https://gateway.ksher.com/api/gateway_order_query')
+        self.assertEqual(sent['appid'], 'mch12345')
+        self.assertEqual(sent['mch_order_no'], 'OfflineTest003')
+        self.check_sign(sent)
+
+    def test_order_refund_request(self):
+        payment_handle = KsherPay('mch12345', self.privatekey, self.pubkey)
+        body = {
+            "code": 0,
+            "msg": "SUCCESS",
+            "sign": "",
+            "data": {"mch_refund_no": "Refund_OfflineTest004", "result": "SUCCESS"}
+        }
+        params = {
+            "mch_order_no": "OfflineTest004",
+            "mch_refund_no": "Refund_OfflineTest004",
+            "total_fee": "100",
+            "fee_type": "THB",
+            "refund_fee": "100"
+        }
+        with mock.patch('ksher.ksher_pay_sdk.requests.get', return_value=self.fake_response(body)) as get:
+            resp = payment_handle.order_refund(dict(params))
+
+        self.assertEqual(resp['code'], 0)
+
+        url, sent = get.call_args[0][0], get.call_args[1]['params']
+        self.assertEqual(url, 'https://api.mch.ksher.net/KsherPay/order_refund')
+        self.assertEqual(sent['appid'], 'mch12345')
+        for k, v in params.items():
+            self.assertEqual(sent[k], v)
+        self.check_sign(sent)
+
 
 if __name__ == "__main__":
     unittest.main()
