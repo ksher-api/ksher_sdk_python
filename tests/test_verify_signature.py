@@ -104,20 +104,29 @@ class VerifySignatureMockKeyTestCase(unittest.TestCase):
 
 class VerifySignatureSampleTestCase(unittest.TestCase):
     """Real Ksher responses from the Node.js SDK test (test/verifySignature.test.js), checked with the
-    Ksher public key. Uses pubkey from tests/.env, else ksher/ksher_pubkey.pem if it is still in the SDK."""
+    Ksher public key: the text in KSHER_PUBKEY_512 (GitHub Actions secret), else the file path in pubkey (tests/.env)."""
 
     @classmethod
     def setUpClass(cls):
         if load_dotenv:
             load_dotenv(os.path.join(HERE, '.env'))
-        sdk_pubkey = os.path.join(HERE, '..', 'ksher', 'ksher_pubkey.pem')
-        cls.pubkey = os.environ.get("pubkey") or (sdk_pubkey if os.path.isfile(sdk_pubkey) else "")
+        cls.pubkey = os.environ.get("pubkey") or ""
+        pubkey_text = (os.environ.get("KSHER_PUBKEY_512") or "").strip()
+        if pubkey_text:
+            # stops here with an error if the secret is not a "BEGIN RSA PUBLIC KEY" text
+            rsa.PublicKey.load_pkcs1(pubkey_text.encode('utf8'))
+            # KsherPay needs a file path, so write the key to a temporary file
+            tmpdir = tempfile.mkdtemp()
+            cls.addClassCleanup(shutil.rmtree, tmpdir, ignore_errors=True)
+            cls.pubkey = os.path.join(tmpdir, 'ksher_pubkey.pem')
+            with open(cls.pubkey, 'w') as f:
+                f.write(pubkey_text + '\n')
         with open(os.path.join(HERE, 'verify_samples.json')) as f:
             cls.samples = json.load(f)
 
     def setUp(self):
         if not self.pubkey or not os.path.isfile(self.pubkey):
-            self.skipTest("Ksher public key not found: set pubkey in tests/.env")
+            self.skipTest("Ksher public key not found: set KSHER_PUBKEY_512, or pubkey in tests/.env")
 
     def verify_sample(self, name):
         sample = self.samples[name]

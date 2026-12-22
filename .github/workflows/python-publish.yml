@@ -20,8 +20,9 @@ permissions:
   contents: read
 
 jobs:
-  # Runs tests/ without real keys: the offline test makes its own temporary keys,
+  # Runs tests/ without a private key: the offline test makes its own temporary keys,
   # the real-order test is skipped because no .env is set here.
+  # Secret KSHER_PUBKEY_512: text of the Ksher public key, for the signature tests (skipped if not set).
   test:
 
     runs-on: ubuntu-latest
@@ -37,6 +38,8 @@ jobs:
         python3 -m pip install --upgrade pip
         pip3 install -r requirements-test.txt
     - name: Run tests
+      env:
+        KSHER_PUBKEY_512: ${{ secrets.KSHER_PUBKEY_512 }}
       run: python3 -m unittest discover -s tests -v -b
 
   deploy:
