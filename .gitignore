@@ -162,3 +162,4 @@ cython_debug/
 # Keys used by the automated tests stay on your machine
 *.pem
 *.key
+.DS_Store

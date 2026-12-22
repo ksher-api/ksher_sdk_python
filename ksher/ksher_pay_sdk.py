@@ -49,7 +49,16 @@ class KsherPay(object):
         :param kwargs:
         :return:
         """
-        predata = "".join(sorted(["%s=%s" % (key, kwargs[key]) for key in kwargs.keys()])).encode('utf-8')
+        # merchant_info: Ksher signs only these fields (same as the Node.js SDK)
+        merchant_info_fields = ('mobile', 'mch_id', 'account_type', 'business_mode', 'nonce_str')
+        if all(key in kwargs for key in merchant_info_fields):
+            kwargs = dict((key, kwargs[key]) for key in merchant_info_fields)
+        # a value that is not a string (number, list, dict) is signed as compact JSON
+        def to_str(value):
+            if isinstance(value, str):
+                return value
+            return json.dumps(value, separators=(',', ':'), ensure_ascii=False)
+        predata = "".join(sorted(["%s=%s" % (key, to_str(kwargs[key])) for key in kwargs.keys()])).encode('utf-8')
         pubkey = ''
 
         try:
@@ -57,11 +66,11 @@ class KsherPay(object):
                 pubkey = rsa.PublicKey.load_pkcs1(f.read())
             ecodesign = binascii.unhexlify(signature)
             if rsa.verify(predata, ecodesign, pubkey):
-                print('验签通过......')
+                print('验签通过 Signature verification passed')
                 return True
         except Exception as e:
             # if e.message == 'Verification failed':
-            print('验签失败......')
+            print('验签失败 Signature verification failed')
             return False
 
     def _request(self, url, data, m=""):
